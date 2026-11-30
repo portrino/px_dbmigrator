@@ -8,27 +8,26 @@ namespace Portrino\PxDbmigrator\DirectoryIterator;
 class SortableDirectoryIterator implements \IteratorAggregate
 {
     /**
-     * @var \ArrayObject<string, \SplFileInfo>
+     * @var array<string, \SplFileInfo>
      */
-    private readonly \ArrayObject $storage;
+    private readonly array $files;
 
     public function __construct(string $path)
     {
-        $this->storage = new \ArrayObject();
-
-        $files = new \DirectoryIterator($path);
-        /** @var \DirectoryIterator $file */
-        foreach ($files as $file) {
+        $files = [];
+        foreach (new \DirectoryIterator($path) as $file) {
             if ($file->isDot()) {
                 continue;
             }
-            $this->storage->offsetSet($file->getFilename(), $file->getFileInfo());
+            $files[$file->getFilename()] = $file->getFileInfo();
         }
-        $this->storage->uksort(static fn(string $a, string $b) => strcmp($a, $b));
+        // SORT_STRING compares byte-wise like the former strcmp(), also for numeric filenames
+        ksort($files, SORT_STRING);
+        $this->files = $files;
     }
 
     public function getIterator(): \Traversable
     {
-        return $this->storage->getIterator();
+        return new \ArrayIterator($this->files);
     }
 }

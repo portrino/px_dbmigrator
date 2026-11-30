@@ -1,0 +1,9 @@
+type: php
+docroot: .Build
+additional_hostnames:
+  - 12.px-dbmigrator
+  - 13.px-dbmigrator
+  - 14.px-dbmigrator
+hooks:
+   post-start:
+    - exec: mkdir -p /var/www/html/.Build/ && cp -r /var/www/html/.ddev/.setup/templates/. /var/www/html/.Build/ && bash /var/www/html/.ddev/.setup/scripts/write-git-info.sh

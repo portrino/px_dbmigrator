@@ -10,8 +10,21 @@ on:
 
 jobs:
   testsuite:
-    name: all tests
+    name: TYPO3 ${{ matrix.typo3 }} - php${{ matrix.php }}
     runs-on: ubuntu-latest
+    services:
+      # same version as in .ddev/config.yaml
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,15 +44,29 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: ${{ runner.os }}-composer-
+          key: ${{ runner.os }}-php${{ matrix.php }}-typo3-${{ matrix.typo3 }}-composer-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-php${{ matrix.php }}-typo3-${{ matrix.typo3 }}-composer-
 
       - name: Install dependencies
-        run: composer install
+        run: |
+          composer require --no-update "typo3/cms-core:^${{ matrix.typo3 }}"
+          composer update --with-all-dependencies
 
       - name: Run static code analysis
         run: composer ci:static
+
+      - name: Run unit tests
+        run: composer test:unit
+
+      - name: Run functional tests
+        run: composer test:functional
+        env:
+          # the mysql client of the runner image executes the *.sql migrations
+          typo3DatabaseHost: 127.0.0.1
+          typo3DatabaseUsername: root
+          typo3DatabasePassword: root
     strategy:
       fail-fast: false
       matrix:
         php: [ '8.2', '8.3', '8.4', '8.5' ]
+        typo3: [ '13.4', '14.3' ]

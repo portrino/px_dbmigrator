@@ -18,8 +18,14 @@ Production or Staging systems.
 ### 1.1 What it does
 
 The **PxDbmigrator** extension provides a command that executes migration files (e.g. `*.sql` files or `*.sh` or 
-`*.typo3cms` files) that you place in a configurable directory. 
+`*.typo3` files) that you place in a configurable directory. 
 Once the command is called it checks for new migration files and "executes" them in the given order.
+
+* `*.sql`: executed with the `mysql` client against the default database connection
+* `*.sh`: executed with `sh` in the web root
+* `*.typo3`: every line (except empty ones and comments starting with `#` or `//`) is passed to the TYPO3 CLI, e.g.
+  `cache:flush`. `*.typo3cms` is the former name of this file type and still works. Don't rename existing
+  `*.typo3cms` files: the migrator remembers executed files by their file name, so a renamed file is executed again.
 
 So if you want to distribute a SQL Command (e.g. an INSERT/ REPLACE statement for a new record) across your 
 installations, just create a file with a unique name and push it into your repository. Once others pull it and execute 
@@ -62,9 +68,9 @@ return [
         ...
         
         'px_dbmigrator' => [
-            'migrationFolderPath' => '../migrations',
+            'migrationFolderPath' => '',
             'mysqlBinaryPath' => '/usr/bin/mysql',
-            'typo3cmsBinaryPath' => '/vendor/bin/typo3',
+            'typo3BinaryPath' => '',
         ],
         
         ...
@@ -75,6 +81,21 @@ return [
     
 ];
 ```
+
+Relative paths are resolved from the web root. If `migrationFolderPath` is empty, the folder `migrations` in the
+project root is used (and created if missing), so migrations stay outside a separate web root like `public/`. In
+installations whose web root is the project root (classic mode or Composer `web-dir: .`), block web access to that
+folder in your web server configuration. Installations that kept the former default `migrations` still use the folder
+in the web root; to move it, move the files and empty the setting. Executed migrations are tracked by file name, so
+moved files are not executed again.
+
+If `typo3BinaryPath` is empty, `*.typo3` files are run with
+`vendor/bin/typo3` in the project root (Composer mode) or `typo3/sysext/core/bin/typo3` (classic mode). Set it if your
+Composer `bin-dir` differs.
+
+`typo3BinaryPath` replaces the former setting `typo3cmsBinaryPath` (named after the `typo3cms` binary of older
+`helhum/typo3-console` versions). An existing `typo3cmsBinaryPath` keeps working as long as `typo3BinaryPath` is empty.
+Its former default `./vendor/bin/typo3` is ignored in favour of the default above.
 
 ### 2.3 Invoke
 
