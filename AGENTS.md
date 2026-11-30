@@ -135,3 +135,6 @@ Commit subject prefixes `[FEATURE]`, `[TASK]`, `[BUGFIX]`, `[CLEANUP]`
 imperative subject, capitalized after the prefix, under 52 chars if possible,
 never over 72; body wrapped at 72 explaining what and why. TYPO3-Core-only
 footers (`Resolves:`, `Releases:`, `Change-Id:`) don't apply.
+
+Keep commit bodies short (a few lines): the publish workflow uses the
+message of the tagged commit as the release description in the TER.
