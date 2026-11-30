@@ -1,8 +1,8 @@
-# cat=General; type=string; label=Path to the folder with migration files:relative to the web root
-migrationFolderPath = migrations
+# cat=General; type=string; label=Path to the folder with migration files:relative to the web root; empty uses the folder "migrations" in the project root
+migrationFolderPath =
 
 # cat=General; type=string; label=Path to the mysql binary
 mysqlBinaryPath = /usr/bin/mysql
 
-# cat=General; type=string; label=Path to the TYPO3 console binary
-typo3cmsBinaryPath = ./vendor/bin/typo3
+# cat=General; type=string; label=Path to the TYPO3 CLI binary for *.typo3 files:relative to the web root; empty uses the former setting typo3cmsBinaryPath if set, otherwise vendor/bin/typo3 in the project root (Composer) or typo3/sysext/core/bin/typo3 (classic mode)
+typo3BinaryPath =

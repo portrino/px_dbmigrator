@@ -22,9 +22,11 @@ class MigrateCommand extends Command
     protected array $extConf = [];
 
     /**
+     * Placeholders are filled with escapeshellarg()-quoted values, so they carry no quotes here.
+     *
      * @var string
      */
-    protected string $sqlCommandTemplate = '%s --default-character-set=UTF8 -u"%s" -p"%s" -h "%s" -D "%s" -e "source %s" 2>&1';
+    protected string $sqlCommandTemplate = '%s --default-character-set=UTF8 -u%s -p%s -h %s -D %s -e %s 2>&1';
 
     public function __construct(
         protected readonly ExtensionConfiguration $extensionConfiguration,
@@ -34,13 +36,6 @@ class MigrateCommand extends Command
         parent::__construct($name);
 
         $this->extConf = $this->extensionConfiguration->get('px_dbmigrator');
-    }
-
-    protected function configure(): void
-    {
-        $this->setDescription(
-            'Executes pending *.sh, *.sql and *.typo3cms migration files from the configured migrations directory.'
-        );
     }
 
     /**
@@ -55,7 +50,12 @@ class MigrateCommand extends Command
 
         $this->updateObsoleteRegistryNamespace();
 
-        $pathFromConfig = Environment::getPublicPath() . DIRECTORY_SEPARATOR . $this->extConf['migrationFolderPath'];
+        // Empty (the template default): outside the web root wherever the project has a separate one.
+        // Configured paths stay relative to the web root, as before.
+        $configuredPath = $this->extConf['migrationFolderPath'] ?? '';
+        $pathFromConfig = is_string($configuredPath) && $configuredPath !== ''
+            ? Environment::getPublicPath() . DIRECTORY_SEPARATOR . $configuredPath
+            : Environment::getProjectPath() . DIRECTORY_SEPARATOR . 'migrations';
         $migrationFolderPath = realpath($pathFromConfig);
 
         if ($migrationFolderPath === false) {
@@ -68,8 +68,8 @@ class MigrateCommand extends Command
                         htmlspecialchars($pathFromConfig, ENT_QUOTES)
                     )
                 );
+                return Command::FAILURE;
             }
-            return 1;
         }
 
         $io->writeln(sprintf('Migration path: %s', $migrationFolderPath));
@@ -106,7 +106,8 @@ class MigrateCommand extends Command
             $migrationOutput = '';
             $success = match ($fileInfo->getExtension()) {
                 'sql' => $this->migrateSqlFile($fileInfo, $migrationErrors, $migrationOutput),
-                'typo3cms' => $this->migrateTypo3CmsFile($fileInfo, $migrationErrors, $migrationOutput),
+                // .typo3cms: former name, kept since the registry key contains the extension
+                'typo3', 'typo3cms' => $this->migrateTypo3CmsFile($fileInfo, $migrationErrors, $migrationOutput),
                 'sh' => $this->migrateShellFile($fileInfo, $migrationErrors, $migrationOutput),
                 // ignore other files
                 default => true,
@@ -149,14 +150,15 @@ class MigrateCommand extends Command
     {
         $filePath = $fileInfo->getPathname();
 
+        // Double quotes would let the shell expand "$", "`" and "\" in e.g. the password (#5)
         $shellCommand = sprintf(
             $this->sqlCommandTemplate,
-            $this->extConf['mysqlBinaryPath'],
-            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['user'],
-            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['password'],
-            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['host'],
-            $GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['dbname'],
-            $filePath
+            escapeshellarg($this->extConf['mysqlBinaryPath']),
+            escapeshellarg($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['user']),
+            escapeshellarg($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['password']),
+            escapeshellarg($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['host']),
+            escapeshellarg($GLOBALS['TYPO3_CONF_VARS']['DB']['Connections']['Default']['dbname']),
+            escapeshellarg('source ' . $filePath)
         );
 
         if ($this->isExecutableWithinPath($this->extConf['mysqlBinaryPath']) === false) {
@@ -189,13 +191,28 @@ class MigrateCommand extends Command
             $errors[] = 'Could not read file ' . $fileInfo->getFilename();
             return false;
         }
+        // shortcut: assumes Composer's default bin-dir, set typo3BinaryPath for a custom one
+        $typo3Binary = Environment::isComposerMode()
+            ? Environment::getProjectPath() . '/vendor/bin/typo3'
+            : Environment::getPublicPath() . '/typo3/sysext/core/bin/typo3';
+        // typo3cmsBinaryPath is the former name of typo3BinaryPath. The new setting's template
+        // default is empty, so a configured legacy value isn't overruled by it.
+        foreach (['typo3BinaryPath', 'typo3cmsBinaryPath'] as $setting) {
+            $value = $this->extConf[$setting] ?? '';
+            // The former template default: relative to the public path it only worked where that is the
+            // project path, and there the default above resolves to the same binary
+            if (is_string($value) && $value !== '' && $value !== './vendor/bin/typo3') {
+                $typo3Binary = $value;
+                break;
+            }
+        }
         foreach (explode(PHP_EOL, $migrationContent) as $line) {
             $line = trim($line);
             if ($line !== '' && !str_starts_with($line, '#')   && !str_starts_with($line, '//')) {
                 $outputLines = [];
                 $status = null;
-                $shellCommand =
-                    ($this->extConf['typo3cmsBinaryPath'] !== '' ? $this->extConf['typo3cmsBinaryPath'] : './vendor/bin/typo3cms')
+                $shellCommand
+                    = $typo3Binary
                     . ' '
                     . $line
                     . ' 2>&1';

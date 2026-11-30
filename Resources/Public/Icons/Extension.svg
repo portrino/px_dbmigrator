@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!--
+    Glyph: "database-arrow-up" from Lucide (https://lucide.dev), ISC License
+
+    Copyright (c) Lucide Icons and Contributors
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+  -->
+  <path fill="#0C1C27" d="M0 0h64v64H0z"/>
+  <g transform="translate(8 8) scale(2)" fill="none" stroke="#00D4DF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 22v-6"/>
+    <path d="M21 12.536V5"/>
+    <path d="m22 19-3-3-3 3"/>
+    <path d="M3 12A9 3 0 0 0 14.457 14.886"/>
+    <path d="M3 5V19A9 3 0 0 0 13.318 21.968"/>
+    <ellipse cx="12" cy="5" rx="9" ry="3"/>
+  </g>
+</svg>

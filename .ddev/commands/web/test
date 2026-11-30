@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+## Description: Run the unit and functional tests in the TYPO3 instances (all by default). Extra arguments go to PHPUnit.
+## Usage: test [version|all] [phpunit options]
+## Example: "ddev test" or "ddev test 13" or "ddev test all --filter Sortable"
+
+. .ddev/.setup/scripts/utils.sh
+
+target="all"
+if [[ "${1:-}" =~ ^([0-9]+|all)$ ]]; then
+    target="$1"
+    shift
+fi
+
+if [ "$target" = "all" ]; then
+    mapfile -t versions < <(get_supported_typo3_versions)
+else
+    check_typo3_version "$target" || exit 1
+    versions=("$target")
+fi
+
+failed_versions=()
+for version in "${versions[@]}"; do
+    instance="/var/www/html/.Build/${version}"
+    build_dir="packages/${EXTENSION_KEY}/Build"
+    if [ ! -x "${instance}/vendor/bin/phpunit" ] \
+        || [ ! -d "${instance}/vendor/typo3/testing-framework" ] \
+        || [ ! -d "${instance}/vendor/konradmichalik/ttt" ]; then
+        message red "TYPO3 ${version}: test tools missing, run 'ddev install ${version}' (see ADDITIONAL_PACKAGES in .ddev/.setup/project.sh)."
+        failed_versions+=("$version")
+        continue
+    fi
+
+    message magenta "TYPO3 ${version}"
+    # Own database per version; the functional tests suffix it per test case
+    (
+        cd "$instance" \
+        && vendor/bin/phpunit -c "${build_dir}/phpunit.xml.dist" --no-coverage --no-logging --do-not-cache-result "$@" \
+        && typo3DatabaseName="func${version}" \
+            vendor/bin/phpunit -c "${build_dir}/phpunit-functional.xml.dist" --do-not-cache-result "$@"
+    ) || failed_versions+=("$version")
+done
+
+if [ ${#failed_versions[@]} -gt 0 ]; then
+    message red "Tests failed for TYPO3 ${failed_versions[*]}."
+    exit 1
+fi
