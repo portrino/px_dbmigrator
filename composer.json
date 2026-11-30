@@ -1,6 +1,6 @@
 {
     "name": "portrino/px_dbmigrator",
-    "description": "Database Migrator for TYPO3",
+    "description": "DB Migrator - Database Migrator for TYPO3",
     "license": "GPL-2.0",
     "type": "typo3-cms-extension",
     "authors": [
@@ -63,9 +63,13 @@
     },
     "extra": {
         "typo3/cms": {
+            "Package": {
+                "providesPackages": {}
+            },
             "app-dir": ".Build",
             "cms-package-dir": "{$vendor-dir}/typo3/cms",
             "extension-key": "px_dbmigrator",
+            "version": "3.2.1",
             "web-dir": ".Build/public"
         }
     },

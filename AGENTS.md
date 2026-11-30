@@ -114,9 +114,15 @@ change needs a test that calls the code the way a caller would.
 
 ## Releases
 
-- SemVer. Keep `version` in `ext_emconf.php` in sync with the tag. Don't put
-  a top-level `version` into composer.json, Packagist takes it from the tag.
-- `ext_emconf.php` is still needed for v13 classic mode; v14 deprecates it.
+- SemVer. Keep `version` in `ext_emconf.php` and `extra.typo3/cms.version`
+  in `composer.json` in sync with the tag. Don't put a top-level `version`
+  into composer.json, Packagist takes it from the tag.
+- `ext_emconf.php` is still needed for v13 classic mode and the TER upload.
+  TYPO3 v14 ignores it as long as `composer.json` has
+  `extra.typo3/cms.version` and `extra.typo3/cms.Package.providesPackages`
+  (deprecation #108345). `providesPackages` stays an empty object `{}`; Fractor
+  skips composer.json because its printer would drop it. v14 takes the
+  extension title from the `composer.json` description, before ` - `.
 - Release targets: Packagist (`portrino/px_dbmigrator`), TER (extension key
   `px_dbmigrator`, uploaded by `.github/workflows/publish.yml` on every pushed
   tag). `composer prepare-release` strips the dev files.

@@ -15,7 +15,9 @@ return FractorConfiguration::configure()
         __DIR__ . '/../Classes/',
         __DIR__ . '/../Configuration/',
         __DIR__ . '/../Resources/',
-        __DIR__ . '/../composer.json',
+        // shortcut: composer.json is left out, because Fractor's composer.json printer drops empty objects,
+        // and extra.typo3/cms.Package.providesPackages has to stay "{}" (TYPO3 deprecation #108345);
+        // add it again once a9f/fractor-composer-json keeps empty objects
         __DIR__ . '/../ext_emconf.php',
     ])
     ->withSets([
